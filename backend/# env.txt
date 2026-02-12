@@ -1,0 +1,54 @@
+# Server
+PORT=5000
+NODE_ENV=development
+
+# Database - console.prisma.io/ PostgreSQL credentials
+DATABASE_URL="postgres://0d1378d2914c3d37646376437336143ed5b1202ec94f1178ac3b:sk_-SUgWdjPk7G3ASKoHh_MK@db.prisma.io:5432/postgres?sslmode=require"
+
+# Database - NEON PostgreSQL db credentials
+# DATABASE_URL="postgresql://neondb_owner:npg_X0eYQNp9cRMT@ep-still-band-abzql73t-pooler.eu-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+
+# JWT Secrets - Generate secure random strings
+JWT_SECRET="3ac6323e846ea374637a103babe6916e758b9b03f9a7e337022222ad768"
+JWT_REFRESH_SECRET="d251aaa23564536013bde47895c0bc391def109bb839ae874cd3a24809"
+JWT_EXPIRES_IN="15m"
+JWT_REFRESH_EXPIRES_IN="7d"
+
+# CORS
+CLIENT_URL="http://localhost:3000"
+
+# cloudinary R2 Storage
+CLOUDINARY_CLOUND_NAME=djefier78
+CLOUDINARY_API_KEY=46346364374
+CLOUDINARY_API_SECRET=6yh3738_37yun3y73-3r784yh
+
+# ========== EMAIL ==========
+EMAIL_HOST="smtp.gmail.com"
+EMAIL_PORT=587
+EMAIL_SECURE="false"
+EMAIL_USER="dhshds.sdsd@gmail.com"
+EMAIL_PASS="zdhmypzqnhvydhs"
+EMAIL_FROM="sdsd sdsd <dhshds.sdsd@gmail.com>"
+EMAIL_SERVICE="gmail"
+
+FRONTEND_URL="http://localhost:3000"
+VERIFICATION_SUCCESS_URL="${FRONTEND_URL}/login?verified=true"
+VERIFICATION_FAIL_URL="${FRONTEND_URL}/signup?verified=false"
+RESET_PASSWORD_URL="${FRONTEND_URL}/reset-password"
+
+# ========== SECURITY ==========
+BCRYPT_SALT_ROUNDS=12
+VERIFICATION_TOKEN_EXPIRY_HOURS=24
+RESET_TOKEN_EXPIRY_HOURS=1
+
+# Rate Limiting
+RATE_LIMIT_WINDOW_MS=900000
+RATE_LIMIT_MAX_REQUESTS=100
+AUTH_RATE_LIMIT_MAX_REQUESTS=5
+EMAIL_RATE_LIMIT_MAX_REQUESTS=3
+
+# Email Retry
+EMAIL_MAX_ATTEMPTS=3
+EMAIL_RETRY_DELAY=1000
+EMAIL_CONNECTION_TIMEOUT=5000
+EMAIL_GREETING_TIMEOUT=5000

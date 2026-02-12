@@ -1,0 +1,338 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prism"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============== AUTHENTICATION MODELS ==============
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+// User model
+model User {
+  id       String   @id @default(cuid())
+  name     String?
+  username String?  @unique
+  email    String   @unique
+  password String
+  role     UserRole @default(USER)
+
+  // Profile fields
+  phone   String?
+  country String?
+  avatar  String?
+
+  // Email verification
+  emailVerified           Boolean   @default(false)
+  verificationToken       String?   @unique
+  verificationTokenExpiry DateTime?
+
+  // Password reset
+  resetToken       String?   @unique
+  resetTokenExpiry DateTime?
+
+  // Authentication
+  refreshTokens RefreshToken[]
+
+  // Service transactions
+  bookings  Booking[]
+  donations Donation[]
+  fanCards  FanCard[]
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([email])
+  @@index([createdAt])
+  @@index([country])
+  @@index([phone])
+}
+
+// Refresh Token model
+model RefreshToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+  ipAddress String?
+  userAgent String?
+
+  // Indexes
+  @@index([token])
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([createdAt])
+}
+
+// Failed login attempts tracking
+model FailedLoginAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([createdAt])
+  @@index([ipAddress])
+}
+
+// ============== PAYMENT METHOD CONFIGURATION ==============
+
+model PaymentMethod {
+  id        String  @id @default(cuid())
+  name      String  @unique // "Bitcoin", "Ethereum", "Litecoin"
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+
+  // Crypto-specific fields
+  walletAddress String? @unique // Platform wallet for this method
+  qrCodeImage   String? // QR code image URL
+
+  // Relationships
+  bookings  Booking[]
+  donations Donation[]
+  fanCards  FanCard[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([name])
+  @@index([isActive])
+  @@index([sortOrder])
+}
+
+// ============== CELEBRITY SERVICES ==============
+
+enum TransactionStatus {
+  PENDING // Payment pending admin verification
+  CONFIRMED // Payment verified, transaction confirmed
+  COMPLETED // Transaction fully processed
+  REJECTED // Admin rejected (payment failed)
+  CANCELLED // User cancelled
+}
+
+// ============== CELEBRITY MODEL ==============
+
+model Celebrity {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  description String?
+  category    String // Actor, Musician, Athlete, etc.
+
+  // Booking Pricing
+  bookingFee Decimal @db.Decimal(10, 2)
+
+  // Donation Charities
+  donationCharities String[]
+
+  // Fan Card Tiers (JSON)
+  fanCardTiers Json?
+
+  // Media
+  avatar  String?
+  gallery String[]
+
+  // Status
+  isActive   Boolean @default(true)
+  isFeatured Boolean @default(false)
+
+  // Relationships
+  bookings  Booking[]
+  donations Donation[]
+  fanCards  FanCard[]
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([slug])
+  @@index([category])
+  @@index([isActive])
+  @@index([isFeatured])
+}
+
+// ============== BOOKING MODEL ==============
+
+model Booking {
+  id String @id @default(cuid())
+
+  // References
+  celebrityId     String
+  celebrity       Celebrity     @relation(fields: [celebrityId], references: [id])
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+  paymentMethodId String
+  paymentMethod   PaymentMethod @relation(fields: [paymentMethodId], references: [id])
+
+  // Event Details
+  eventType String
+  eventName String?
+  location  String
+  eventDate DateTime
+  eventTime String
+  duration  Int
+
+  // User Contact
+  fullName String
+  email    String
+  phone    String
+  gender   String?
+
+  // Requirements
+  specialRequests String?
+
+  // Payment Details
+  baseFee     Decimal @db.Decimal(10, 2)
+  serviceFee  Decimal @db.Decimal(10, 2) // 5% of baseFee
+  totalAmount Decimal @db.Decimal(10, 2)
+
+  // Payment Proof
+  paymentProofImage String?
+  transactionHash   String?
+
+  // Status
+  status TransactionStatus @default(PENDING)
+
+  // Admin
+  adminNotes String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([celebrityId])
+  @@index([userId])
+  @@index([paymentMethodId])
+  @@index([status])
+  @@index([eventDate])
+  @@index([createdAt])
+}
+
+// ============== DONATION MODEL ==============
+
+model Donation {
+  id String @id @default(cuid())
+
+  // References
+  celebrityId     String
+  celebrity       Celebrity     @relation(fields: [celebrityId], references: [id])
+  userId          String?
+  user            User?         @relation(fields: [userId], references: [id])
+  paymentMethodId String
+  paymentMethod   PaymentMethod @relation(fields: [paymentMethodId], references: [id])
+
+  // Anonymous Option
+  isAnonymous   Boolean @default(false)
+  anonymousName String?
+
+  // Donation Details
+  amount  Decimal @db.Decimal(10, 2)
+  charity String
+  message String?
+
+  // Fee Calculation
+  processingFee Decimal @db.Decimal(10, 2) // 3% of amount
+  totalAmount   Decimal @db.Decimal(10, 2)
+
+  // Contact Info (for anonymous)
+  fullName String?
+  email    String?
+
+  // Payment Proof
+  paymentProofImage String?
+  transactionHash   String?
+
+  // Status
+  status TransactionStatus @default(PENDING)
+
+  // Admin
+  adminNotes String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Indexes
+  @@index([celebrityId])
+  @@index([userId])
+  @@index([paymentMethodId])
+  @@index([status])
+  @@index([charity])
+  @@index([createdAt])
+}
+
+// ============== FAN CARD MODEL ==============
+
+model FanCard {
+  id String @id @default(cuid())
+
+  // References
+  celebrityId     String
+  celebrity       Celebrity     @relation(fields: [celebrityId], references: [id])
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+  paymentMethodId String
+  paymentMethod   PaymentMethod @relation(fields: [paymentMethodId], references: [id])
+
+  // Membership Details
+  tier      String // "SILVER", "GOLD", "PLATINUM"
+  tierPrice Decimal @db.Decimal(10, 2)
+
+  // Member Info
+  fullName    String
+  email       String
+  phone       String
+  dateOfBirth DateTime?
+
+  // Shipping
+  shippingAddress String?
+
+  // Fee Calculation
+  processingFee Decimal @db.Decimal(10, 2) // $9.95 fixed
+  totalAmount   Decimal @db.Decimal(10, 2)
+
+  // Payment Proof
+  paymentProofImage String?
+  transactionHash   String?
+
+  // Card Status
+  cardShipped    Boolean   @default(false)
+  trackingNumber String?
+  shippedAt      DateTime?
+
+  // Transaction Status
+  status TransactionStatus @default(PENDING)
+
+  // Admin
+  adminNotes String?
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  expiresAt DateTime
+
+  // Indexes
+  @@index([celebrityId])
+  @@index([userId])
+  @@index([paymentMethodId])
+  @@index([status])
+  @@index([tier])
+  @@index([expiresAt])
+  @@index([createdAt])
+}

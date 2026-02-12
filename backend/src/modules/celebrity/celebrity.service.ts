@@ -1,0 +1,1 @@
+export { getActiveCelebrities, getCelebrityBySlug, getAllCelebrities, getCelebrityById, createCelebrity, updateCelebrity, deleteCelebrity, toggleCelebrityStatus, toggleFeaturedStatus } from './services/celebrity.method.service.js';

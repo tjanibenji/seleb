@@ -1,0 +1,1 @@
+export { getActive, getAll, getById, create, update, remove, toggleStatus, reorder, forceDelete } from './controllers/payment.method.controller.js';
